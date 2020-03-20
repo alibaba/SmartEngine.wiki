@@ -152,8 +152,11 @@ SmartEngine 的流程定义文件核心是基于BPMN的，所以这里简单介�
 
 ### 添加POM依赖以及对应的 slf4j
 ```
-MAVEN REPO 仓库提交中，目前仍需在本地打包。
-
+<dependency>
+    <groupId>com.alibaba.smart.framework</groupId>
+    <artifactId>smart-engine-extension-storage-custom</artifactId>
+    <version>2.0.4</version>
+</dependency>
 ```
 
 ### 应用系统集成 SmartEgnine
@@ -351,8 +354,11 @@ public  void mockCreateOrder(){
 
 ### 添加POM依赖以及对应的 slf4j
 ```
-MAVEN REPO 仓库提交中，目前仍需在本地打包。
-
+<dependency>
+    <groupId>com.alibaba.smart.framework</groupId>
+    <artifactId>smart-engine-extension-storage-mysql</artifactId>
+    <version>2.0.4</version>
+</dependency>
 ```
 ### 建表语句
 见引擎源码：https://github.com/alibaba/SmartEngine/tree/master/extension/storage/storage-mysql/src/main/resources/sql 中的 schema.sql
