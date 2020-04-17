@@ -108,12 +108,12 @@ SmartEngine 的流程定义文件核心是基于BPMN的，所以这里简单介�
 1. 整体风格是类似CQRS(Command Query Responsibility Segregation)的,主要对外API见`api`模块下的两个package: `com.alibaba.smart.framework.engine.service.command` ,`com.alibaba.smart.framework.engine.service.query`
 1. `SmartEngine` 是核心Facade类，所有流程引擎相关的服务都可以从该类中获取。
 1. `ProcessEngineConfiguration` 是引擎初始化的配置类。这个类有几个重要的相关类，详细介绍如下：
-   2. `InstanceAccessor`：获取业务对象。 该接口主要用于获取smart:class 这个属性的对象。
-   3. `ExceptionProcessor`：异常处理。
-   4. `TaskAssigneeDispatcher`：在传统工作流里面，需要设置任务的处理者时，则需要这个接口。
-   5. `VariablePersister`: 支持自动存储 command 里面的 request 参数。支持黑名单。
-   6. `MultiInstanceCounter`：主要用于会签场景。
-   7. `IdGenerator`：强烈建议结合 distributed sequence 服务 来实现这个接口。
+   1. `InstanceAccessor`：获取业务对象。 该接口主要用于获取smart:class 这个属性的对象。
+   2. `ExceptionProcessor`：异常处理。
+   3. `TaskAssigneeDispatcher`：在传统工作流里面，需要设置任务的处理者时，则需要这个接口。
+   4. `VariablePersister`: 支持自动存储 command 里面的 request 参数。支持黑名单。
+   5. `MultiInstanceCounter`：主要用于会签场景。
+   6. `IdGenerator`：强烈建议结合 distributed sequence 服务 来实现这个接口。
 2. `RepositoryCommandService` :流程定义部署,目前主要支持从ClassPath下面加载以及直接部署字符串内容。
 3. `RepositoryQueryService`: 查询内存中的流程定义。
 3. `ProcessCommandService` : 流程实例管理服务，不包括流程实例启动，终止等等
