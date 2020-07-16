@@ -120,7 +120,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
    5. `VariablePersister`: 仅用于DataBase模式。默认不需要扩展，业务根据需要进行扩展。该类支持根据选定的序列化方式，自动存储 command 里面的 request 参数，同时支持黑名单机制。
    6. `MultiInstanceCounter`:仅用于DataBase模式，主要用于会签场景。后文会有示例代码。
    7. `ExecutorService`: 默认不需要扩展，业务根据需要进行扩展。该类主要服务于并行网关。该实现该接口时，并行网关的fork 将从顺序执行模式转为并发执行模式。
-   7. `IdGenerator`:强烈建议结合 tddl sequence 来实现这个接口。后文会有示例代码。
+   7. `IdGenerator`:建议结合 分布式id 生成器来实现这个接口。
 2. `RepositoryCommandService` :流程定义部署，将流程定义文件解析到单机内存中。
 3. `RepositoryQueryService`: 获取单机中的内存中的流程定义。
 4. `DeploymentCommandService`: 将流程定义文件持久化到 数据库里面，并负责调用 RepositoryCommandService 完成解析。
@@ -214,62 +214,6 @@ Assert.assertEquals("right", map.get("value"));
 ####  IdGenerator
 
 SmartEngine需要客户自己实现一个Id生成器，示例代码如下。 简单的生成器一般可以基于DataBase的Sequence来生成。
-
-```
-package com.alibaba.vas.b2b.itfp.process.engine;
-
-import java.sql.SQLException;
-
-import com.alibaba.smart.framework.engine.configuration.IdGenerator;
-import com.alibaba.smart.framework.engine.exception.EngineException;
-
-import com.taobao.tddl.client.sequence.SequenceDao;
-import com.taobao.tddl.client.sequence.impl.GroupSequence;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-/**
- *
- * @author min
- * @date 17/8/30
- */
-public class DefaultIdGenerator implements IdGenerator {
-    private SequenceDao sequenceDao;
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(DefaultIdGenerator.class);
-
-
-    private GroupSequence sequence;
-
-    private String sequenceKey;
-
-    public DefaultIdGenerator(SequenceDao sequenceDao, String sequenceKey) {
-        this.sequenceDao = sequenceDao;
-        this.sequenceKey = sequenceKey;
-        this.init();
-    }
-
-    private void init() {
-        sequence = new GroupSequence();
-        try {
-            sequence.setName(sequenceKey);
-            sequence.setSequenceDao(sequenceDao);
-            sequence.init();
-        } catch (SQLException e) {
-            LOGGER.warn("init TDDL sequence failed");
-            throw new EngineException("fail to init TDDL SEQUENCE " + e.getMessage());
-        }
-    }
-
-    @Override
-    public Long getId() {
-        return sequence.nextValue();
-    }
-}
-
-```
-
-
 
 OK，以上基本完成常见功能的介绍。 后面会重点如何介入Custom 模式和DataBase 模式。
 
