@@ -3,23 +3,29 @@ SmartEngine 是一款业务治理和服务编排引擎。业务治理引擎专�
 
 # Getting Started
 
-在业务打算使用 SmartEngine 的时候，首先要考虑的是自己服务的业务场景。如果是新型互联网这种业务，举个例子，如果你的场景是典型编排各种服务，又或者是混杂简单的系统服务和消息交互服务，又或者你的流程场景对高并发和存储成本比较敏感。那么，我们建议你使用 Custom 模式。如果是传统 BPM 场景，比如说传统的请假，审批，会签场景，建议使用 DataBase 模式。
+## Custom vs DataBase 
 
-## 要求的软件
+SmartEngine 区别于传统的流程引擎，提供了两种模式供用户选择。
+
+DataBase 模式聚焦于服务于传统的审批流场景，比如说传统的请假，审批，会签(并发会签和顺序会签)场景。 这些场景下，一般对于数据的范式查询，待办列表有着大量的诉求。 一般而言，这种场景的工单实例数据规模不会特别大。
+
+Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治理以及针对微服务架构体系下的服务编排。针对前者的话，经典场景如请求密集型的互联网业务，这种业务对高并发和存储成本比较敏感。 针对后者的话，我们支持和Spring，HSF体系无缝集成，方便用户高效去编排各种微服务。 通过服务编排，可以业务带来更多的可视化，帮助相关人理解业务和系统。
+
+## 要求软件
 
 * JDK6+
 
-## 前提知识
-SmartEngine 的流程定义文件核心是基于BPMN的，所以这里简单介绍下常用的流程定义元素。
+## 背景知识
+
 ### BPMN
 
 ```
 <?xml version="1.0" encoding="UTF-8"?>
-<definitions xmlns:smart="http://smartengine.org/schema/process" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<definitions xmlns:smart="http://smart.alibaba-inc.com/schema/process" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
              id="test"
- xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="Examples">
+             xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="Examples">
 
-    <process id="test-exclusive" version="1.0.0">
+    <process id="exclusiveTest" version="1.0.0">
 
         <startEvent id="theStart">
         </startEvent>
@@ -87,85 +93,195 @@ SmartEngine 的流程定义文件核心是基于BPMN的，所以这里简单介�
 </definitions>
 ```
 
-###流程定义解释说明
+### 流程定义解释说明
 
-1. `id="test-exclusive" version="1.0.0"`,分别表示流程定义的id和版本。这两个字段唯一区分一个流程定义。
-1. `process `,表示一个流程。
+1. `process`,表示一个流程。
+2. `id="exclusiveTest" version="1.0.0"`,分别表示流程定义的id和版本。这两个字段唯一区分一个流程定义。
 1. `startEvent`，表示流程开始节点。只允许有一个开始节点。
 3. `endEvent `，表示流程结束节点。可以有多个结束节点。
-4. `sequenceFlow `，表示环节流转关系。`sourceRef="theStart" targetRef="submitTask"` 分别表示起始节点和目标节点。该节点有个子节点，` <conditionExpression type="mvel">approve == 'agree'  </conditionExpression>`,这个片段很重要,用来描述流程流转的条件.`approve == 'upgrade'`使用的是MVEL表达式语法. 另外,还值得注意的是,在驱动流程运转时,需要传入正确的参数:`       approveFormRequest.put("approve", "agree");` .需要一一对应起来.
-6. `exclusiveGateway `，表示互斥网关。该节点非常重要。用来区分流程节点的不同转向。
-7. `userTask `，表示用户任务节点。该节点需要人工参与处理，并且通常需要在待办列表中展示。
-2. ServiceTask:ServiceTask用来表示执行一个服务,所以他会有引擎默认的扩展:`smart:class="com.alibaba.smart.framework.example.AuditProcessServiceTaskDelegation"`. Client Developer使用时,可以自定义自己的业务实现类。这个类非常重要，通常你的业务核心逻辑都在这里。
+4. `sequenceFlow `，表示环节流转关系。`sourceRef="theStart" targetRef="submitTask"` 分别表示起始节点和目标节点。该节点有个子节点，` <conditionExpression type="mvel">approve == 'agree'  </conditionExpression>`,这个片段很重要,用来描述流程流转的条件.`approve == 'upgrade'`使用的是MVEL表达式语法. 另外,还值得注意的是,在驱动流程运转时,需要传入正确的参数。 比如说，在后面介绍的api中，通常会需要在Map中传递业务请求参数。 那么需要将map中的key 和 Mvel的运算因子关联起来。 以这个例子来说， `  request.put("approve", "agree");` 里面的approve 和  `approve == 'agree' ` 命名要一致。
+6. `exclusiveGateway `，表示互斥网关。该节点非常重要。用来区分流程节点的不同转向。 互斥网关在引擎执行`conditionExpression ` 后，有且只能选择一条匹配的sequenceFlow 继续执行。
+7. `serviceTask`，服务任务，用来表示执行一个服务,所以他会有引擎默认的扩展:`smart:class="com.alibaba.smart.framework.example.AuditProcessServiceTaskDelegation"`. Client Developer使用时,需要自定义对应的业务实现类。在该节点执行时，它会自动执行服务调用，执行 smart:class 这个 delegation 。 该节点不暂停，会自动往下一个流转。
+8. `receiveTask `，接收任务。在引擎遇到此类型的节点时，引擎执行会自动暂停，等待外部调用`signal`方法。 当调用`signal`方法时，会驱动流程当前节点离开。 在离开该节点时，引擎会自动执行 smart:class 这个 delegation。 在一般业务场景中，我们通常使用receiveTask来表示等需要等待外部回调的节点。 
+7. `userTask `，表示用户任务节点，仅用于DataBase模式。该节点需要人工参与处理，并且通常需要在待办列表中展示。 在Custom 模式下，建议使用`receiveTask`来代替。
+8. `parallelGateway`，这个节点并未在上述流程定义中体现，这里详细说一下。 `parallelGateway` 首先必须成对出现，分别承担fork 和join 职责。 其次，在join时需要实现分布式锁接口：`LockStrategy`。第三，fork 默认是顺序遍历多个`sequeceFlow`,但是你如果需要使用并发fork功能的话，则需要实现该接口：`ExecutorService`。
 
-### 补充说明
-1. `ServiceTask` 自动执行服务调用，执行 smart:class 这个 delegation ， 节点不暂停，自动往下一个流转。
-2. `ReceiveTask` 手动执行服务调用，执行 smart:class 这个 delegation ， 节点暂停，需要外部触发才往下一个节点流转。
-3. `UserTask` 适用于传统的工作流场景，比如需要任务待办列表这种场景。 否则即使是人机交互场景，也建议使用 `ReceiveTask` 来代替他。
-4. `CallActivity` 是子流程特性，需要指定子流程的 id 和 版本。 该特性属于实验特性。
 
 ### API DOC
 1. 整体风格是类似CQRS(Command Query Responsibility Segregation)的,主要对外API见`api`模块下的两个package: `com.alibaba.smart.framework.engine.service.command` ,`com.alibaba.smart.framework.engine.service.query`
 1. `SmartEngine` 是核心Facade类，所有流程引擎相关的服务都可以从该类中获取。
 1. `ProcessEngineConfiguration` 是引擎初始化的配置类。这个类有几个重要的相关类，详细介绍如下：
-   1. `InstanceAccessor`：获取业务对象。 该接口主要用于获取smart:class 这个属性的对象。
-   2. `ExceptionProcessor`：异常处理。
-   3. `TaskAssigneeDispatcher`：在传统工作流里面，需要设置任务的处理者时，则需要这个接口。
-   4. `VariablePersister`: 支持自动存储 command 里面的 request 参数。支持黑名单。
-   5. `MultiInstanceCounter`：主要用于会签场景。
-   6. `IdGenerator`：强烈建议结合 distributed sequence 服务 来实现这个接口。
-2. `RepositoryCommandService` :流程定义部署,目前主要支持从ClassPath下面加载以及直接部署字符串内容。
-3. `RepositoryQueryService`: 查询内存中的流程定义。
-3. `ProcessCommandService` : 流程实例管理服务，不包括流程实例启动，终止等等
-4. `DeploymentCommandService`:将流程定义文件持久化到 数据库里面，并负责调用 RepositoryCommandService 完成解析。
-4. `TaskCommandService` :主要负责人工任务处理服务。
-5. `ExecutionCommandService` :驱动引擎流转服务。 该服务区别于 TaskCommandService，主要负责类似  ReceiveTask 这样暂停型的节点。
-6. `TaskQueryService` 等:还有其他几个查询服务，不再一一赘述。
+
+   2. `InstanceAccessor`：必须实现该接口。该接口主要用于获取业务的Delegation对象。在生产环境中，一般会结合Spring 获取这个Bean，后文会有示例代码。
+   3. `DefaultDelegationExecutor`: 一般不需要扩展，这个主要服务于高级扩展特性。该类允许客户重新定义Delegation的执行和异常处理机制。 
+   4. `AnnotationScanner`: 一般不需要扩展，这个主要服务于高级扩展特性。该类允许客户重新替换对应Annotation下扩展类实现。
+   3. `ExceptionProcessor`:默认不需要扩展，业务根据需要进行扩展。该类主要用于处理Delegation执行时的异常处理逻辑。
+   4. `TaskAssigneeDispatcher`:仅用于DataBase模式。必须实现该接口。 在传统工作流里面，需要设置任务的处理者时，则需要这个接口，后文会有示例代码。
+   5. `VariablePersister`: 仅用于DataBase模式。默认不需要扩展，业务根据需要进行扩展。该类支持根据选定的序列化方式，自动存储 command 里面的 request 参数，同时支持黑名单机制。
+   6. `MultiInstanceCounter`:仅用于DataBase模式，主要用于会签场景。后文会有示例代码。
+   7. `ExecutorService`: 默认不需要扩展，业务根据需要进行扩展。该类主要服务于并行网关。该实现该接口时，并行网关的fork 将从顺序执行模式转为并发执行模式。
+   7. `IdGenerator`:强烈建议结合 tddl sequence 来实现这个接口。后文会有示例代码。
+2. `RepositoryCommandService` :流程定义部署，将流程定义文件解析到单机内存中。
+3. `RepositoryQueryService`: 获取单机中的内存中的流程定义。
+4. `DeploymentCommandService`: 将流程定义文件持久化到 数据库里面，并负责调用 RepositoryCommandService 完成解析。
+5. `DeploymentQueryService`: 获取存储到DB中流程定义内容。
+3. `ProcessCommandService` : 流程实例管理服务，不包括流程实例启动，终止等等。
+4. `ProcessQueryService` : 流程实例查询服务。
+5. `ActivityQueryService` : 活动实例查询服务。
+6. `ExecutionCommandService` : 驱动引擎流转服务,主要支持signal，markDone，jump和retry 等。 该服务区别于 TaskCommandService，主要负责驱动  ReceiveTask 这样暂停型的节点。
+7. `ExecutionQueryService` : 执行实例查询服务。
+7. `TaskCommandService` : 主要负责人工任务处理服务，主要支持transfer，markDone，add/remove TaskAssigneeCandidate。在`TaskCommandService`内部实现中，调用了`ExecutionCommandService `方法。 该类仅用于DataBase模式。
+6. `TaskQueryService` : 任务实例查询服务。
+4. `VariableQueryService` : 变量实例查询服务。
+5. `TaskAssigneeQueryService` : 主要负责查询人工任务的处理者。仅用于DataBase模式。
 
 ### 重要领域对象
-
 0. 部署实例: `DeploymentInstance`，描述这个流程定义是谁发布的，当前处于什么状态。
 1. 流程定义: `ProcessDefinition`, 描述一个流程有几个环节,之间的流转关系是什么样子的。
 2. 流程实例: `ProcessInstance`,可以简单理解为我们常见的一个工单。
-3. 活动实例: `ActivityInstance`,主要是描述流程在流转过程中轨迹。
-4. 执行实例: `ExecutionInstance`,这个解释起来有点困难.主要用于`ReceiverTask`这种暂停型节点任务. 用来表示这种任务需要被处理的语义。
+3. 活动实例: `ActivityInstance`,主要是描述流程实例（工单）的流转轨迹。
+4. 执行实例: `ExecutionInstance`,主要根据该实例的状态，来判断当前流程处在哪个节点上。 
 5. 任务实例: `TaskInstance`,用来表示人工任务处理的.可以理解为一个需要人工参与处理的环节。
 6. 任务处理：`TaskAssigneeInstance`,用来表示当前任务共有几个处理者。通常在代办列表中用到此实体。
 7. 变量实例：`VariableInstance`,用来存储流程实例上下文。
 
-### 常见特性说明
-0. Key Value & ExecutionListener(Event/Listener)  支持,完整实例查看代码里的`ExecutionListenerAndValueTest` 这个测试类。
+### 其他常见特性说明
 
+#### Properties：
+
+可以在流程定义的环节中，制定环节的扩展属性。 完整的Test 可以查看这个Test:`SmartPropertiesTest`。
+ 
+  a. 流程定义代码片段如下：
+	
 ```
-<serviceTask id="pay" name="Pay" smart:class="com.alibaba.smart.framework.engine.test.delegation.Tracker">
+<serviceTask id="ServiceTask_056ab4g" name="Right"
+                     smart:class="com.alibaba.smart.framework.engine.test.delegation.RightJavaDelegation">
             <extensionElements>
-                <smart:value name="task2" value="Pay task"/>
                 <smart:properties>
-                    <smart:value name="from" value="koubei" />
+                    <smart:value name="value" value="right"/>
                 </smart:properties>
             </extensionElements>
- </serviceTask>
+        </serviceTask>
+
+```
+  b. 获取指定property代码片段如下：
+
 
 ```
 
-## Custom Pattern
 
-### 添加POM依赖以及对应的 slf4j
+String processDefinitionActivityId =  executionContext.getExecutionInstance().getProcessDefinitionActivityId();
+
+ExtensionBasedElement idBasedElement = (ExtensionBasedElement)executionContext.getProcessDefinition().getIdBasedElementMap().get(
+    processDefinitionActivityId);
+
+ExtensionElements extensionElements = idBasedElement.getExtensionElements();
+
+Map map = (Map)extensionElements.getDecorationMap().get(
+        ExtensionElementsConstant.PROPERTIES);
+
+Assert.assertEquals("right", map.get("value"));
+
+
 ```
-<dependency>
-    <groupId>com.alibaba.smart.framework</groupId>
-    <artifactId>smart-engine-extension-storage-custom</artifactId>
-    <version>2.0.4</version>
-</dependency>
+
+####  ExecutionListener
+
+支持ACTIVITY_START，ACTIVITY_END,完整实例查看代码里的`SmartPropertiesTest ` 这个测试类。流程定义示例如下：
+	
+```
+<serviceTask id="ServiceTask_056ab4g" name="Right"
+                     smart:class="com.alibaba.smart.framework.engine.test.delegation.RightJavaDelegation">
+            <extensionElements>
+                <smart:executionListener event="ACTIVITY_START,ACTIVITY_END"
+                                         class="com.alibaba.smart.framework.engine.test.StartListener"/>
+            </extensionElements>
+        </serviceTask>
+
 ```
 
-### 应用系统集成 SmartEgnine
 
-下面4个代码片段：
-1. `SmartEngineFactoryBean`：与 Spring集成，完成 SmartEgnine初始化；
-2. `ApplicationContextUtil`：获取 smart:class;
-3. `mockCreateOrder`：模拟启动流程实例，需要注意的是`PersisterSession.create()`和 `PersisterSession.destroySession() `必须在 try,finally块中使用。
-4. `signal`:模拟驱动业务流程，需要注意的是`PersisterSession.create()`和 `PersisterSession.destroySession() `必须在 try,finally块中使用。
+####  GatewayDelegation：
+
+该特性支持在互斥网关设置smart:class属性，具体可以查看`AdvancedExclusvieGatewayProcessTest`这个test。 流程定义片段如下：
+
+```
+
+<exclusiveGateway id="exclusiveGateway" smart:class="com.alibaba.smart.framework.engine.test.delegation.ExclusiveGatewayDelegation"/>
+
+```
+
+####  IdGenerator
+
+SmartEngine需要客户自己实现一个Id生成器，示例代码如下。 简单的生成器一般可以基于DataBase的Sequence来生成。
+
+```
+package com.alibaba.vas.b2b.itfp.process.engine;
+
+import java.sql.SQLException;
+
+import com.alibaba.smart.framework.engine.configuration.IdGenerator;
+import com.alibaba.smart.framework.engine.exception.EngineException;
+
+import com.taobao.tddl.client.sequence.SequenceDao;
+import com.taobao.tddl.client.sequence.impl.GroupSequence;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ *
+ * @author min
+ * @date 17/8/30
+ */
+public class DefaultIdGenerator implements IdGenerator {
+    private SequenceDao sequenceDao;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DefaultIdGenerator.class);
+
+
+    private GroupSequence sequence;
+
+    private String sequenceKey;
+
+    public DefaultIdGenerator(SequenceDao sequenceDao, String sequenceKey) {
+        this.sequenceDao = sequenceDao;
+        this.sequenceKey = sequenceKey;
+        this.init();
+    }
+
+    private void init() {
+        sequence = new GroupSequence();
+        try {
+            sequence.setName(sequenceKey);
+            sequence.setSequenceDao(sequenceDao);
+            sequence.init();
+        } catch (SQLException e) {
+            LOGGER.warn("init TDDL sequence failed");
+            throw new EngineException("fail to init TDDL SEQUENCE " + e.getMessage());
+        }
+    }
+
+    @Override
+    public Long getId() {
+        return sequence.nextValue();
+    }
+}
+
+```
+
+
+
+OK，以上基本完成常见功能的介绍。 后面会重点如何介入Custom 模式和DataBase 模式。
+
+
+## 应用接入
+### 通用知识
+
+无论是使用Custom 还是DataBase 模式，以下均是必须了解的知识。 
+
+1. 第一步，要选择正确的SmartEngine 版本和合适的slf4j版本，将其添加到pom依赖中。
+2. 第二步，要实现`InstanceAccessor`接口。 这个接口主要便于SmartEngine和Spring等IOC框架集成，获取各种微服务的bean。  SmartEngine 会根据流程定义中的`smart:class`属性值，在结合`InstanceAccessor`的实现类，去调用Delegation。值的一提的是，`smart:class` 的属性值可以使className 或者 beanName，只要在逻辑上和`InstanceAccessor`的实现类保持一致即可。
+3. 第三步，完成SmartEngine初始化。在初始化时，一般要加载流程定义到应用中。 集群情况下，要注意流程定义的一致性（如果纯静态记载则无此类问题）。  在初始化时，可以根据需要定义Bean的加载优先级。  典型的Bean初始化代码如下。
 
 ```
 @Component
@@ -281,16 +397,132 @@ public class ApplicationContextUtil implements ApplicationContextAware {
     }
 }
 
+
+```
+
+也可以参考这种，在Boot类应用中使用：
+
+```
+package com.alibaba.smart.framework.engine.starter;
+
+import java.io.InputStream;
+
+import com.alibaba.smart.framework.engine.SmartEngine;
+import com.alibaba.smart.framework.engine.configuration.InstanceAccessor;
+import com.alibaba.smart.framework.engine.configuration.ProcessEngineConfiguration;
+import com.alibaba.smart.framework.engine.configuration.impl.DefaultProcessEngineConfiguration;
+import com.alibaba.smart.framework.engine.configuration.impl.DefaultSmartEngine;
+import com.alibaba.smart.framework.engine.exception.EngineException;
+import com.alibaba.smart.framework.engine.service.command.RepositoryCommandService;
+import com.alibaba.smart.framework.engine.util.IOUtil;
+
+import org.springframework.beans.BeansException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.ApplicationContextAware;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+import static org.springframework.core.Ordered.LOWEST_PRECEDENCE;
+
+@Order(LOWEST_PRECEDENCE)
+@Configuration
+@ConditionalOnClass(SmartEngine.class)
+@EnableConfigurationProperties(SmartEngineProperties.class)
+public class SmartEngineAutoConfiguration implements ApplicationContextAware {
+
+    private ApplicationContext applicationContext;
+
+    @Bean
+    @ConditionalOnMissingBean
+    public SmartEngine constructSmartEngine(SmartEngineProperties smartEngineProperties) {
+        ProcessEngineConfiguration processEngineConfiguration = new DefaultProcessEngineConfiguration();
+        processEngineConfiguration.setInstanceAccessor(new CustomInstanceAccessService());
+
+        SmartEngine smartEngine = new DefaultSmartEngine();
+        smartEngine.init(processEngineConfiguration);
+
+        deployProcessDefinition(  smartEngine);
+
+        return smartEngine;
+    }
+
+    @Override
+    public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
+        this.applicationContext = applicationContext;
+    }
+
+    private class CustomInstanceAccessService implements InstanceAccessor {
+        @Override
+        public Object access(String name) {
+            return  applicationContext.getBean(name);
+        }
+
+    }
+
+
+    private void deployProcessDefinition(SmartEngine smartEngine) {
+        RepositoryCommandService repositoryCommandService = smartEngine
+            .getRepositoryCommandService();
+
+        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+        try {
+            Resource[] resources = resolver.getResources("classpath*:/smart-engine/*.xml");
+            for (Resource resource : resources) {
+                InputStream inputStream = resource.getInputStream();
+                repositoryCommandService.deploy(inputStream);
+                IOUtil.closeQuietly(inputStream);
+            }
+        } catch (Exception e) {
+            throw new EngineException(e);
+        }
+
+    }
+}
+
+```
+
+
+## Custom Pattern
+
+
+### 添加POM依赖
+```
+<dependency>
+    <groupId>com.alibaba.smart.framework</groupId>
+    <artifactId>smart-engine-extension-storage-custom</artifactId>
+    <version>2.0.9</version>
+</dependency>
+
+```
+
+### 应用系统集成 SmartEgnine
+
+在这个demo中，需要重点关注如下事项：
+
+1.  Custom 模式必须在 try,finally块中使用 `PersisterSession.create()`和 `PersisterSession.destroySession() `。  SmartEngine 内部执行时，会依赖该Session，从该session获取流程实例数据。
+3. `mockCreateOrder`：模拟启动流程实例。然后将流程实例序列化一个字符串后，存储到你持久化介质中。
+4. `signal`:模拟驱动业务流程。该过程和启动流程实例类似，都是将signal返回的流程实例序列化后更新到持久化介质中，然后在需要使用的时候，再取出来。
+5. `BusinessProcess` 这个类仅是个示例，在生产代码中，ClientDevloper 可以自行选择适合的存储介质和存储形式。 
+6. 另外，ClientDevloper 也可以不使用内置的`InstanceSerializerFacade`工具类，可以选择自己认为更有效的序列化/反序列化工具。
+
+```
+
 public  void mockCreateOrder(){
 
        try {
            PersisterSession.create();
 
        Map<String, Object> request = new HashMap<>();
-       request.put(ProcessConstant.ENGINE_ACTION,"seller_create_trade");
+       request.put(ProcessConstant.ENGINE_ACTION,"create_action");
 
        ProcessCommandService processCommandService = smartEngine.getProcessCommandService();
-       ProcessInstance processInstance= processCommandService.start("trade-assurance","1.0.0",request);
+       ProcessInstance processInstance= processCommandService.start("test","1.0.0",request);
 
        BusinessProcess  businessProcess = new BusinessProcess();
        businessProcess.setId(id);
@@ -310,8 +542,8 @@ public  void mockCreateOrder(){
            ExecutionQueryService executionQueryService = smartEngine.getExecutionQueryService();
            ExecutionCommandService executionCommandService = smartEngine.getExecutionCommandService();
 
-           BusinessProcess tradeProcess = businessProcessService.findById(businessInstanceId);
-           ProcessInstance processInstance =  InstanceSerializerFacade.deserializeAll(tradeProcess.getSerializedProcessInstance());
+           BusinessProcess businessProcess = businessProcessService.findById(businessInstanceId);
+           ProcessInstance processInstance =  InstanceSerializerFacade.deserializeAll(businessProcess.getSerializedProcessInstance());
 
            PersisterSession.currentSession().setProcessInstance(processInstance);
 
@@ -348,20 +580,203 @@ public  void mockCreateOrder(){
 
 ## 其他补充说明
 1. 目前在 Custom 模式中，推荐使用一个扩展字段来存储流程实例的状态。默认情况下，这个格式是这样的
-`v1|4333,abc:1.0.0,null,null,running|5033,null,WaitPayCallBackActivity,5133,true,|`。 这个字符串的顺序依次是：序列化协议版本号，分隔符，流程实例，流程定义 id 和 version，父流程实例 id，父流程实例的执行实例 id，流程状态，分割符，（注释：后面是环节信息，可以有多个，用|分开）,环节实例 id，环节实例 blockId(可忽略)，执行实例 id，执行实例状态，分隔符
+`v1|4333,processDefinitionId:1.0.0,null,null,running|5033,null,WaitPayCallBackActivity,5133,true,|`。 这个字符串的顺序依次是：序列化协议版本号，分隔符，流程实例，流程定义 id 和 version，父流程实例 id，父流程实例的执行实例 id，流程状态，分割符，（注释：后面是环节信息，可以有多个，用|分开）,环节实例 id，环节实例 blockId(可忽略)，执行实例 id，执行实例状态，分隔符
+
 
 ## DataBase Pattern
+
 
 ### 添加POM依赖以及对应的 slf4j
 ```
 <dependency>
     <groupId>com.alibaba.smart.framework</groupId>
     <artifactId>smart-engine-extension-storage-mysql</artifactId>
-    <version>2.0.4</version>
+    <version>2.0.9</version>
 </dependency>
+
 ```
 ### 建表语句
-见引擎源码：https://github.com/alibaba/SmartEngine/tree/master/extension/storage/storage-mysql/src/main/resources/sql 中的 schema.sql
+见引擎源码：https://github.com/alibaba/SmartEngine 中的 schema.sql
 
-### 使用方式
+### API使用
 使用上基本和 Custom 模式一致，但是不用关心在 try，finally 块中处理 session。
+
+### DataBase 特色功能
+
+#### UserTask：
+
+如上文所说，`UserTask`是DataBase模式下特有的功能。 `UserTask`和`TaskAssigneeDispatcher`，待办列表（`TaskInstance`）紧密关联。 通过`TaskAssigneeDispatcher`，可以实现自动获取某个节点的任务处理者。简单的示例代码如下，实际生产系统中，Client Developer 可以从request中获取，也可以从其他配置系统中获取任务处理者。 在非会签场景，一个userTask 会仅创建一个`TaskInstance`以及若干`TaskAssigneeInstance`。任何一个任务处理者完成任务后（一般是调用TaskCommandService#complete方法），都会将流程往下一个节点推进。 会签场景后续章节会接着解释。
+
+```
+public class DefaultTaskAssigneeDispatcher implements TaskAssigneeDispatcher {
+
+    @Override
+    public List<TaskAssigneeCandidateInstance> getTaskAssigneeCandidateInstance(Activity activity,Map<String,Object> request) {
+        List<TaskAssigneeCandidateInstance> taskAssigneeCandidateInstanceList= new ArrayList<TaskAssigneeCandidateInstance>();
+
+        TaskAssigneeCandidateInstance taskAssigneeCandidateInstance = new TaskAssigneeCandidateInstance();
+        taskAssigneeCandidateInstance.setAssigneeId("1");
+        taskAssigneeCandidateInstance.setAssigneeType(AssigneeTypeConstant.USER);
+        taskAssigneeCandidateInstanceList.add(taskAssigneeCandidateInstance);
+
+        TaskAssigneeCandidateInstance taskAssigneeCandidateInstance1 = new TaskAssigneeCandidateInstance();
+        taskAssigneeCandidateInstance1.setAssigneeId("3");
+        taskAssigneeCandidateInstance1.setAssigneeType(AssigneeTypeConstant.USER);
+        taskAssigneeCandidateInstanceList.add(taskAssigneeCandidateInstance1);
+
+
+        TaskAssigneeCandidateInstance taskAssigneeCandidateInstance2 = new TaskAssigneeCandidateInstance();
+        taskAssigneeCandidateInstance2.setAssigneeId("5");
+        taskAssigneeCandidateInstance2.setAssigneeType(AssigneeTypeConstant.USER);
+        taskAssigneeCandidateInstanceList.add(taskAssigneeCandidateInstance2);
+
+
+        return taskAssigneeCandidateInstanceList;
+    }
+
+
+
+}
+
+
+```
+
+#### 特殊变量
+
+由于业务场景的复杂性，SmartEngine DataBase内置了一些特殊key，用于支持常见的业务需求。 比如说，一般任务实例中都会标题等之类的字段。 在SmartEngine 中，你需要在request 这个map中，将值传给引擎 。支持的特殊key如下：
+
+```
+public class RequestMapSpecialKeyConstant {
+
+    public static final String $_SMART_ENGINE_$_PREFIX = "_$_smart_engine_$_";
+
+    public static final String PROCESS_DEFINITION_TYPE = $_SMART_ENGINE_$_PREFIX + "process_definition_type";
+
+    public static final String PROCESS_INSTANCE_START_USER_ID = $_SMART_ENGINE_$_PREFIX + "start_user_id";
+
+    public static final  String TASK_START_TIME = $_SMART_ENGINE_$_PREFIX + "task_start_time";
+
+    public static final  String TASK_COMPLETE_TIME = $_SMART_ENGINE_$_PREFIX + "task_complete_time";
+
+
+    public static final  String TASK_INSTANCE_TAG = $_SMART_ENGINE_$_PREFIX + "task_instance_tag";
+
+    public static final  String TASK_INSTANCE_EXTENSION = $_SMART_ENGINE_$_PREFIX + "task_instance_extension";
+
+    public static final  String TASK_INSTANCE_PRIORITY = $_SMART_ENGINE_$_PREFIX + "task_instance_priority";
+
+    public static final  String TASK_TITLE = $_SMART_ENGINE_$_PREFIX + "task_title";
+
+    public static final  String TASK_INSTANCE_CLAIM_USER_ID = $_SMART_ENGINE_$_PREFIX + "TASK_INSTANCE_CLAIM_USER_ID";
+
+    public static final  String TASK_INSTANCE_COMMENT = $_SMART_ENGINE_$_PREFIX + "TASK_INSTANCE_COMMENT";
+
+    public static final  String PROCESS_BIZ_UNIQUE_ID = $_SMART_ENGINE_$_PREFIX + "biz_unique_id";
+
+    public static final  String PROCESS_TITLE = $_SMART_ENGINE_$_PREFIX + "PROCESS_TITLE";
+
+    public static final  String PROCESS_INSTANCE_COMMENT = $_SMART_ENGINE_$_PREFIX + "PROCESS_INSTANCE_COMMENT";
+
+    public static final  String PROCESS_INSTANCE_ABORT_REASON = $_SMART_ENGINE_$_PREFIX + "PROCESS_INSTANCE_ABORT_REASON";
+
+    public static final  String CLAIM_USER_ID = $_SMART_ENGINE_$_PREFIX + "claimUserId";
+
+    public static final  String CLAIM_USER_TIME = $_SMART_ENGINE_$_PREFIX + "claimUserTime";
+
+
+}
+
+
+```
+
+#### 变量表
+
+针对一些简单业务场景，需要支持将request中key 存储到db中。 SmartEngine提供了默认的机制，帮助业务存储一些简单键值对。
+
+```
+
+/**
+ * Created by 高海军 帝奇 74394 on 2017 October  
+ */
+public class CustomVariablePersister implements VariablePersister {
+    private static final Logger LOGGER = LoggerFactory.getLogger(CustomVariablePersister.class);
+
+    private static  Set<String> blockSet = new HashSet();
+
+   static {
+
+       try {
+           Field[] declaredFields = RequestMapSpecialKeyConstant.class.getDeclaredFields();
+           for (Field declaredField : declaredFields) {
+               String key= (String)declaredField.get(declaredField.getName());
+               blockSet.add(key);
+           }
+       } catch (IllegalAccessException e) {
+           LOGGER.error(e.getMessage(),e);
+       }
+
+        //do something else.
+       blockSet.add("text");
+   }
+
+
+
+    @Override
+    public boolean isPersisteVariableInstanceEnabled() {
+        return true;
+    }
+
+
+
+    @Override
+    public Set<String> getBlockList() {
+
+
+        return blockSet;
+    }
+
+    @Override
+    public String serialize(Object value) {
+        return JSON.toJSONString(value);
+    }
+
+    @Override
+    public <T> T deserialize(String text, Class<T> clazz) {
+        return  JSON.parseObject(text,clazz);
+    }
+}
+
+
+```
+
+
+#### 会签
+
+该模式支持并发会签和顺序会签。 开启会签特性后，SmartEngine 会给每个任务处理者都会创建一个任务实例。 并发会签意味着任务处理者可以并发处理任务，而顺序会签则会按照某种顺序进行，把任务依次分发给对应的任务处理者。 典型的会签代码请参考`MultiInstanceCompatibleAllModelPassedTest`。在开启并发会签特性时，需要注意如下事项：nrOfCompletedInstances 表示完成的任务实例；nrOfRejectedInstance表示拒绝的实例。` action="abort"` 表示满足该条件时，将该流程实例中止掉。
+
+```
+
+ <bpmn2:userTask >
+            <bpmn2:multiInstanceLoopCharacteristics>
+                <bpmn2:completionCondition xsi:type="bpmn2:tFormalExpression"><![CDATA[${nrOfCompletedInstances  >= 2]]></bpmn2:completionCondition>
+                <bpmn2:completionCondition xsi:type="bpmn2:tFormalExpression" action="abort"><![CDATA[${nrOfRejectedInstance  >= 1 ]]></bpmn2:completionCondition>
+            </bpmn2:multiInstanceLoopCharacteristics>
+        </bpmn2:userTask>
+
+```
+
+
+在开启顺序会签时，需要进行设置`isSequential="true"` 以及`TaskAssigneeCandidateInstance#priority `。引擎执行时，会优先执行任务优更高的任务。 priority 数值越大，则该任务将会被优先执行。代码片段如下：
+
+```
+
+1. 流程定义：<multiInstanceLoopCharacteristics  isSequential="true">
+2. TaskAssigneeDispatcher：在构建TaskAssigneeCandidateInstance 时，设置不同的priority。
+public interface TaskAssigneeDispatcher {
+
+    List<TaskAssigneeCandidateInstance> getTaskAssigneeCandidateInstance(Activity activity,Map<String,Object> request);
+
+}
+
+```
+
