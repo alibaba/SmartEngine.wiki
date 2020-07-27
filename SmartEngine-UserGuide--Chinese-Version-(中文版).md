@@ -172,7 +172,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 
 String processDefinitionActivityId =  executionContext.getExecutionInstance().getProcessDefinitionActivityId();
 
-ExtensionBasedElement idBasedElement = (ExtensionBasedElement)executionContext.getProcessDefinition().getIdBasedElementMap().get(
+ExtensionElementContainer idBasedElement = (ExtensionElementContainer)executionContext.getProcessDefinition().getIdBasedElementMap().get(
     processDefinitionActivityId);
 
 ExtensionElements extensionElements = idBasedElement.getExtensionElements();
