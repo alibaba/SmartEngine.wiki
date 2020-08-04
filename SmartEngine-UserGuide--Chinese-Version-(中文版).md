@@ -21,7 +21,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 
 ```
 <?xml version="1.0" encoding="UTF-8"?>
-<definitions xmlns:smart="http://smart.alibaba-inc.com/schema/process" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<definitions xmlns:smart="http://smartengine.org/schema/process" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
              id="test"
              xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="Examples">
 
