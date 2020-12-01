@@ -112,7 +112,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 1. `SmartEngine` 是核心Facade类，所有流程引擎相关的服务都可以从该类中获取。
 1. `ProcessEngineConfiguration` 是引擎初始化的配置类。这个类有几个重要的相关类，详细介绍如下：
 
-   2. `InstanceAccessor`：必须实现该接口。该接口主要用于获取业务的Delegation对象。在生产环境中，一般会结合Spring 获取这个Bean，后文会有示例代码。
+   2. `InstanceAccessor`：必须实现该接口。该接口主要用于获取业务的Delegation对象。在生产环境中，强烈建议结合Spring 获取这个Bean，后文会有示例代码。
    3. `DefaultDelegationExecutor`: 一般不需要扩展，这个主要服务于高级扩展特性。该类允许客户重新定义Delegation的执行和异常处理机制。 
    4. `AnnotationScanner`: 一般不需要扩展，这个主要服务于高级扩展特性。该类允许客户重新替换对应Annotation下扩展类实现。
    3. `ExceptionProcessor`:默认不需要扩展，业务根据需要进行扩展。该类主要用于处理Delegation执行时的异常处理逻辑。
@@ -225,126 +225,7 @@ OK，以上基本完成常见功能的介绍。 后面会重点如何介入Custo
 
 1. 第一步，要选择正确的SmartEngine 版本和合适的slf4j版本，将其添加到pom依赖中。
 2. 第二步，要实现`InstanceAccessor`接口。 这个接口主要便于SmartEngine和Spring等IOC框架集成，获取各种微服务的bean。  SmartEngine 会根据流程定义中的`smart:class`属性值，在结合`InstanceAccessor`的实现类，去调用Delegation。值的一提的是，`smart:class` 的属性值可以使className 或者 beanName，只要在逻辑上和`InstanceAccessor`的实现类保持一致即可。
-3. 第三步，完成SmartEngine初始化。在初始化时，一般要加载流程定义到应用中。 集群情况下，要注意流程定义的一致性（如果纯静态记载则无此类问题）。  在初始化时，可以根据需要定义Bean的加载优先级。  典型的Bean初始化代码如下。
-
-```
-@Component
-public class SmartEngineFactoryBean implements FactoryBean<SmartEngine>, InitializingBean {
-
-    private SmartEngine smartEngine;
-
-    private InstanceAccessor defaultInstanceAccessor = new DefaultInstanceAccessor();
-
-
-    @Override
-    public void afterPropertiesSet() throws Exception {
-        ProcessEngineConfiguration processEngineConfiguration = new DefaultProcessEngineConfiguration();
-        processEngineConfiguration.setInstanceAccessor(new CustomInstanceAccessor());
-        processEngineConfiguration.setIdGenerator(new CustomIdGenerator());
-
-
-        smartEngine = new DefaultSmartEngine();
-        smartEngine.init(processEngineConfiguration);
-
-        deployProcessDefinition();
-    }
-
-    private void deployProcessDefinition() {
-        RepositoryCommandService repositoryCommandService = smartEngine
-            .getRepositoryCommandService();
-
-        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-        try {
-            Resource[] resources = resolver.getResources("classpath*:/smart-engine/*.xml");
-            for (Resource resource : resources) {
-                InputStream inputStream = resource.getInputStream();
-                repositoryCommandService.deploy(inputStream);
-                IOUtil.closeQuietly(inputStream);
-            }
-        } catch (Exception e) {
-            throw new EngineException(e);
-        }
-
-    }
-
-    private class CustomInstanceAccessor implements InstanceAccessor {
-
-        @Override
-        public Object access(String classNameOrBeanName) {
-            try {
-                Class clazz = ClassLoaderUtil.getContextClassLoader().loadClass(classNameOrBeanName);
-                Object bean = ApplicationContextUtil.getBean(clazz);
-                return bean;
-            } catch (NoSuchBeanDefinitionException e) {
-                Object bean = defaultInstanceAccessor.access(classNameOrBeanName);
-                return bean;
-            }catch (ClassNotFoundException e) {
-               throw  new RuntimeException(e);
-            }
-
-        }
-    }
-
-    private class CustomIdGenerator implements IdGenerator {
-
-        @Override
-        public Long getId() {
-            return AliPayIdGenerator.getId();
-        }
-    }
-
-    @Override
-    public SmartEngine getObject() throws Exception {
-        return smartEngine;
-    }
-
-    @Override
-    public Class<?> getObjectType() {
-        return SmartEngine.class;
-    }
-
-    @Override
-    public boolean isSingleton() {
-        return true;
-    }
-
-}
-
-@Service("springApplicationContextUtil")
-public class ApplicationContextUtil implements ApplicationContextAware {
-
-    private ApplicationContextUtil() {
-    }
-
-    private static ApplicationContext applicationContext;
-
-   public static ApplicationContext getApplicationContext() {
-       return applicationContext;
-    }
-
-    @Override
-    public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
-        ApplicationContextUtil.applicationContext = applicationContext;
-    }
-
-    public static Object getBean(String beanId) throws BeansException {
-        return applicationContext.getBean(beanId);
-    }
-
-
-    public static Object getBean(Class clazz) throws BeansException {
-        return applicationContext.getBean(clazz);
-    }
-
-    public static <T> T getBean(String name, Class<T> requiredType) throws BeansException {
-        return applicationContext.getBean(name, requiredType);
-    }
-}
-
-
-```
-
-也可以参考这种，在Boot类应用中使用：
+3. 第三步，完成SmartEngine初始化。在初始化时，一般要加载流程定义到应用中。 集群情况下，要注意流程定义的一致性（如果纯静态记载则无此类问题）。  在初始化时，可以根据需要定义Bean的加载优先级。  典型的初始化代码如下。
 
 ```
 package com.alibaba.smart.framework.engine.starter;
