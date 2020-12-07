@@ -328,12 +328,14 @@ public class SmartEngineAutoConfiguration implements ApplicationContextAware {
 
 ### 应用系统集成 SmartEgnine
 
-在这个demo中，需要重点关注如下事项：
+Custom 模式支持持久化流程实例数据和不持久化流程实例数据。 通常针对服务编排场景，是不需要持久化流程实例相关信息的；但是如果是简易流程，需要暂停后并恢复继续执行的，则需要考虑持久化流程实例到存储介质里。
+
+在如下这个代码片段中，需要重点关注如下事项：
 
 1.  Custom 模式必须在 try,finally块中使用 `PersisterSession.create()`和 `PersisterSession.destroySession() `。  SmartEngine 内部执行时，会依赖该Session，从该session获取流程实例数据。
 3. `mockCreateOrder`：模拟启动流程实例。然后将流程实例序列化一个字符串后，存储到你持久化介质中。
 4. `signal`:模拟驱动业务流程。该过程和启动流程实例类似，都是将signal返回的流程实例序列化后更新到持久化介质中，然后在需要使用的时候，再取出来。
-5. `BusinessProcess` 这个类仅是个示例，在生产代码中，ClientDevloper 可以自行选择适合的存储介质和存储形式。 
+5. `BusinessProcess` 这个类仅是个示例，服务编排场景忽略这种代码即可。 在生产代码中，ClientDevloper 可以自行选择适合的存储介质和存储形式。 
 6. 另外，ClientDevloper 也可以不使用内置的`InstanceSerializerFacade`工具类，可以选择自己认为更有效的序列化/反序列化工具。
 
 ```
@@ -349,12 +351,16 @@ public  void mockCreateOrder(){
        ProcessCommandService processCommandService = smartEngine.getProcessCommandService();
        ProcessInstance processInstance= processCommandService.start("test","1.0.0",request);
 
+       //服务编排场景可以忽略掉这段代码 START
        BusinessProcess  businessProcess = new BusinessProcess();
        businessProcess.setId(id);
        String serializedProcessInstance = InstanceSerializerFacade.serialize(processInstance);
        businessProcess.setSerializedProcessInstance(serializedProcessInstance);
 
        businessProcessService.addBusinessProcess(businessProcess);
+
+       //服务编排场景可以忽略掉这段代码 END
+
        } finally {
            PersisterSession.destroySession();
        }
