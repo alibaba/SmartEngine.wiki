@@ -158,7 +158,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
                      smart:class="com.alibaba.smart.framework.engine.test.delegation.RightJavaDelegation">
             <extensionElements>
                 <smart:properties>
-                    <smart:value name="value" value="right"/>
+                    <smart:property name="value" value="right"/>
                 </smart:properties>
             </extensionElements>
         </serviceTask>
