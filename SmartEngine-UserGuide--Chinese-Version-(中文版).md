@@ -258,14 +258,13 @@ import static org.springframework.core.Ordered.LOWEST_PRECEDENCE;
 @Order(LOWEST_PRECEDENCE)
 @Configuration
 @ConditionalOnClass(SmartEngine.class)
-@EnableConfigurationProperties(SmartEngineProperties.class)
 public class SmartEngineAutoConfiguration implements ApplicationContextAware {
 
     private ApplicationContext applicationContext;
 
     @Bean
     @ConditionalOnMissingBean
-    public SmartEngine constructSmartEngine(SmartEngineProperties smartEngineProperties) {
+    public SmartEngine constructSmartEngine() {
         ProcessEngineConfiguration processEngineConfiguration = new DefaultProcessEngineConfiguration();
         processEngineConfiguration.setInstanceAccessor(new CustomInstanceAccessService());
 
