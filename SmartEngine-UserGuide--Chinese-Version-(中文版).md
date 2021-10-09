@@ -224,7 +224,7 @@ OK，以上基本完成常见功能的介绍。 后面会重点如何介入Custo
 无论是使用Custom 还是DataBase 模式，以下均是必须了解的知识。 
 
 1. 第一步，要选择正确的SmartEngine 版本和合适的slf4j版本，将其添加到pom依赖中。
-2. 第二步，要实现`InstanceAccessor`接口。 这个接口主要便于SmartEngine和Spring等IOC框架集成，获取各种微服务的bean。  SmartEngine 会根据流程定义中的`smart:class`属性值，在结合`InstanceAccessor`的实现类，去调用Delegation。值的一提的是，`smart:class` 的属性值可以使className 或者 beanName，只要在逻辑上和`InstanceAccessor`的实现类保持一致即可。
+2. 第二步，要实现`InstanceAccessor`接口。 这个接口主要便于SmartEngine和Spring等IOC框架集成，获取各种微服务的bean。  SmartEngine 会根据流程定义中的`smart:class`属性值，在结合`InstanceAccessor`的实现类，去调用Delegation。值得一提的是，`smart:class` 的属性值可以使className 或者 beanName，只要在逻辑上和`InstanceAccessor`的实现类保持一致即可。
 3. 第三步，完成SmartEngine初始化。在初始化时，一般要加载流程定义到应用中。 集群情况下，要注意流程定义的一致性（如果纯静态记载则无此类问题）。  在初始化时，可以根据需要定义Bean的加载优先级。  典型的初始化代码如下。
 
 ```
