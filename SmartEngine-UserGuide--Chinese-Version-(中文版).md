@@ -320,7 +320,7 @@ public class SmartEngineAutoConfiguration implements ApplicationContextAware {
 <dependency>
     <groupId>com.alibaba.smart.framework</groupId>
     <artifactId>smart-engine-extension-storage-custom</artifactId>
-    <version>2.0.9</version>
+    <version>2.6.0</version>
 </dependency>
 
 ```
@@ -421,7 +421,7 @@ public  void mockCreateOrder(){
 <dependency>
     <groupId>com.alibaba.smart.framework</groupId>
     <artifactId>smart-engine-extension-storage-mysql</artifactId>
-    <version>2.0.9</version>
+    <version>2.6.0</version>
 </dependency>
 
 ```
