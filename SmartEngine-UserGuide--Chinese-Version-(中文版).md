@@ -187,7 +187,7 @@ Assert.assertEquals("right", map.get("value"));
 
 ####  ExecutionListener
 
-支持ACTIVITY_START，ACTIVITY_END,完整实例查看代码里的`SmartPropertiesTest ` 这个测试类。流程定义示例如下：
+支持ACTIVITY_START，ACTIVITY_END,完整实例查看代码里的`SmartPropertiesTest ` 这个测试类。事件的含义：ACTIVITY_START，进入节点时；ACTIVITY_END，离开节点时。 流程定义示例如下：
 	
 ```
 <serviceTask id="ServiceTask_056ab4g" name="Right"
