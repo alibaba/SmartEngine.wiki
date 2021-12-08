@@ -610,3 +610,12 @@ public interface TaskAssigneeDispatcher {
 
 ```
 
+## FAQ
+### 推荐哪个流程设计器？
+
+经过长时间的实践，我们最终选择Camunda这个开源版本设计器。相关bpmn流程图可以直接用Camunda Modeler 绘制，导出，然后在SmartEngine中无缝使用，不用额外手工修改。   PS:主要特别兼容了 smart:class,smart:properties,smart:eventListener 这几个attributes。 
+
+### 目前是否有前端界面应用配合
+目前尚未提供。
+
+
