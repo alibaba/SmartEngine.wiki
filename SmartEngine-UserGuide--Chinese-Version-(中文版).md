@@ -407,6 +407,19 @@ public  void mockCreateOrder(){
        }
    }
 ```
+## 服务编排
+1. SmartEngine针对并行网关下服务编排做了特别增强，支持通过并行网关支持并发fork，join。 具体介入方式如下：
+
+```
+//1. 指定线程池
+processEngineConfiguration.setExecutorService(blabla);
+//2. 开启服务编排
+processEngineConfiguration.getOptionContainer().put(ConfigurationOption.SERVICE_ORCHESTRATION_OPTION);
+
+```
+
+
+
 
 ## 其他补充说明
 1. 目前在 Custom 模式中，推荐使用一个扩展字段来存储流程实例的状态。默认情况下，这个格式是这样的
