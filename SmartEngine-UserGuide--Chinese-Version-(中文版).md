@@ -408,7 +408,7 @@ public  void mockCreateOrder(){
    }
 ```
 ## 服务编排
-1. SmartEngine针对并行网关下服务编排做了特别增强，支持通过并行网关支持并发fork，join。 具体介入方式如下：
+1. 这里简单说下我眼中的服务编排通俗版定义。 服务编排通常是指意指服务串联方式，特别是指复杂的分布式业务场景中，一次业务请求，需要先后调用各种应用服务。 最原始的服务编排就是一行一行硬编码，调用各个应用服务。 结合SmartEngine的话，就是主要使用StartEvent,EndEvent,ExclusiveGateway,ServiceTask等节点来串联各个应用服务端执行，进而达到可视化可配置。 针对fork，join这种业务场景， SmartEngine针对并行网关下服务编排做了特别增强，支持通过并行网关支持并发fork，join。 详细的例子可以看下这个test：`ServiceOrchestrationParallelGatewayTest`。   核心代码如下：
 
 ```
 //1. 指定线程池
