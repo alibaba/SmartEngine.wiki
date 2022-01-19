@@ -17,7 +17,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 
 ## 背景知识
 
-### BPMN
+### BPMN 示例片段
 
 ```
 <?xml version="1.0" encoding="UTF-8"?>
