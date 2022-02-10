@@ -149,7 +149,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 
 #### Properties：
 
-可以在流程定义的环节中，制定环节的扩展属性。 完整的Test 可以查看这个Test:`SmartPropertiesTest`。
+可以在流程定义的环节中，制定环节的扩展属性。Properties 支持3个属性，type,name,value. type和name相当于联合组件，便于复杂场景完成不同意图的配置。 完整的Test 可以查看这个Test:`SmartPropertiesTest`。
  
   a. 流程定义代码片段如下：
 	
@@ -180,7 +180,7 @@ ExtensionElements extensionElements = idBasedElement.getExtensionElements();
 Map map = (Map)extensionElements.getDecorationMap().get(
         ExtensionElementsConstant.PROPERTIES);
 
-Assert.assertEquals("right", map.get("value"));
+Assert.assertEquals("right", map.get(new PropertyCompositeKey("value")).getValue());
 
 
 ```
