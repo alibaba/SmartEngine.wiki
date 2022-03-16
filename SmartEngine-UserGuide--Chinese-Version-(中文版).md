@@ -22,7 +22,6 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 ```
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns:smart="http://smartengine.org/schema/process" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-             id="test"
              xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="Examples">
 
     <process id="exclusiveTest" version="1.0.0">
@@ -348,7 +347,7 @@ public  void mockCreateOrder(){
        request.put(ProcessConstant.ENGINE_ACTION,"create_action");
 
        ProcessCommandService processCommandService = smartEngine.getProcessCommandService();
-       ProcessInstance processInstance= processCommandService.start("test","1.0.0",request);
+       ProcessInstance processInstance= processCommandService.start("exclusiveTest","1.0.0",request);
 
        //服务编排场景可以忽略掉这段代码 START
        BusinessProcess  businessProcess = new BusinessProcess();
