@@ -442,6 +442,11 @@ processEngineConfiguration.getOptionContainer().put(ConfigurationOption.SERVICE_
 
 ```
     <context:component-scan base-package="com.alibaba.smart.framework.engine.persister"/>
+    
+    <!-- Mapper接口所在包名，Spring会自动查找其下的Mapper -->
+    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+        <property name="basePackage" value="com.alibaba.smart.framework.engine.persister.database" />
+    </bean>
 ```
 
 
