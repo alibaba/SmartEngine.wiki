@@ -437,6 +437,14 @@ processEngineConfiguration.getOptionContainer().put(ConfigurationOption.SERVICE_
 </dependency>
 
 ```
+
+### 添加包扫描路径
+
+```
+    <context:component-scan base-package="com.alibaba.smart.framework.engine.persister"/>
+```
+
+
 ### 建表语句
 见引擎源码：https://github.com/alibaba/SmartEngine 中的 schema.sql
 
