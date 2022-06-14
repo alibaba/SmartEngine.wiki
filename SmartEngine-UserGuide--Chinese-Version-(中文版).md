@@ -119,7 +119,7 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
    5. `VariablePersister`: 仅用于DataBase模式。默认不需要扩展，业务根据需要进行扩展。该类支持根据选定的序列化方式，自动存储 command 里面的 request 参数，同时支持黑名单机制。
    6. `MultiInstanceCounter`:仅用于DataBase模式，主要用于会签场景。后文会有示例代码。
    7. `ExecutorService`: 默认不需要扩展，业务根据需要进行扩展。该类主要服务于并行网关。该实现该接口时，并行网关的fork 将从顺序执行模式转为并发执行模式。
-   7. `IdGenerator`:建议结合 分布式id 生成器来实现这个接口。
+   7. `IdGenerator`:建议结合 分布式id 生成器来实现这个接口。需要注意的是，自2.6.4版本后，在获取id后，需要在实现类里，手动给instance的id赋值。
 2. `RepositoryCommandService` :流程定义部署，将流程定义文件解析到单机内存中。
 3. `RepositoryQueryService`: 获取单机中的内存中的流程定义。
 4. `DeploymentCommandService`: 将流程定义文件持久化到 数据库里面，并负责调用 RepositoryCommandService 完成解析。
