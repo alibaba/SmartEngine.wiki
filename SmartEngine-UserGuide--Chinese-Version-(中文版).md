@@ -647,4 +647,7 @@ public interface TaskAssigneeDispatcher {
 ### 目前是否有前端界面应用配合
 目前尚未提供。
 
+### 如何扩展SmartEngine的内部功能 
+SmartEngine 内部提供了诸多扩展机制，典型的如`ProcessEngineConfiguration` 这个接口，这个比较适合比较简单的业务场景扩展，里面允许用户选择不同的业务实现；复杂的场景，则需要借助`ExtensionBinding`这个注解。 带有`ExtensionBinding`的类，都可以被扩展，它们在运行时可以业务替换成想要的行为。 比如 `@ExtensionBinding(group = ExtensionConstant.ACTIVITY_BEHAVIOR, bindKey = ParallelGateway.class,priority=1) ` ，group,bindKey 用来绑定具体的策略行为，priority 越大，被执行的优先级则越高，也就是说，SE会选择 priority 为最大值的实现类来替换原来的逻辑。同时，也需要将新类报名放在这个子包里面：com.alibaba.smart.framework.engine 里面，便于包扫描。
+
 
