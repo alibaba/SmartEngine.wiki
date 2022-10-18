@@ -144,6 +144,10 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 6. 任务处理：`TaskAssigneeInstance`,用来表示当前任务共有几个处理者。通常在代办列表中用到此实体。
 7. 变量实例：`VariableInstance`,用来存储流程实例上下文。
 
+### 关键类
+0. `ExecutionContext`: `getExecutionInstance()` 方法可以通过这个对象获得当前环节的id；`getBaseElement()` 方法可以通过这个对象获得当前环节的id的流程定义配置；`getRequest()` 方法可以获得业务请求参数；`getResponse()` 方法设置返回值；`getProcessDefinition()` 方法可以获得完成的流程定义；
+
+
 ### 其他常见特性说明
 
 #### Properties：
