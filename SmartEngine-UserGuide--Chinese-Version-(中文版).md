@@ -323,7 +323,7 @@ public class SmartEngineAutoConfiguration implements ApplicationContextAware {
 <dependency>
     <groupId>com.alibaba.smart.framework</groupId>
     <artifactId>smart-engine-extension-storage-custom</artifactId>
-    <version>2.6.0</version>
+    <version>3.0.0</version>
 </dependency>
 
 ```
@@ -437,7 +437,7 @@ processEngineConfiguration.getOptionContainer().put(ConfigurationOption.SERVICE_
 <dependency>
     <groupId>com.alibaba.smart.framework</groupId>
     <artifactId>smart-engine-extension-storage-mysql</artifactId>
-    <version>2.6.0</version>
+    <version>3.0.0</version>
 </dependency>
 
 ```
