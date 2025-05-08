@@ -150,6 +150,65 @@ Custom 模式聚焦于服务于高并发海量数据低成本的业务流程治�
 
 ### 其他常见特性说明
 
+#### 并行网关
+并行网关的 fork,join 网关需要成对出现. 
+并行网关通常运行在多线程环境,进行并发 fork,有助于明显提升流程执行效率.
+
+a. 初始化线程池,根据需要也自定义
+
+```
+        CustomThreadFactory threadFactory = new CustomThreadFactory("smart-engine");
+        processEngineConfiguration.setExecutorService( Executors.newFixedThreadPool(30, threadFactory));
+```
+b. 自定义线程工厂
+
+```
+    static class CustomThreadFactory implements ThreadFactory {
+        private final AtomicInteger threadNumber = new AtomicInteger(1);
+        private final String namePrefix;
+
+        CustomThreadFactory(String poolName) {
+            namePrefix = poolName + "-thread-";
+        }
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread thread = new Thread(r, namePrefix + threadNumber.getAndIncrement());
+            thread.setDaemon(false); // 设置为非守护线程
+            return thread;
+        }
+    }
+```
+
+#### 包容网关
+包容网关是互斥网关和并行网关的结合体。包容网关支持普通包容网关,嵌套网关和 Unbalanced 包容网关. 由于包容网关需要记录下在 fork 阶段触发的分支(存储在变量表里),所以该模式仅支持 DataBase 模式. 所以这里的注意点是:
+
+a. 实现序列化接口:
+
+详细实现可以参考这个: `src/test/java/com/alibaba/smart/framework/engine/test/process/helper/CustomVariablePersister.java`
+
+```
+    @Override
+    public Object deserialize(String key, String type, String value) {
+        if(key.contains(TRIGGER_ACTIVITY_IDS)){
+            return  JSON.parseArray(value,String.class);
+        }
+        return  JSON.parseObject(value);
+
+    }
+```
+
+其他方面,包容网关就和互斥网关特性一样,在对应的分支设置条件; SE 在 join 时,会根据实际触发的分支数量来进行计算对应逻辑.
+
+
+b. 包容网关和互斥网关一样,也顺带支持了 Default SequenceFlow 特性.
+
+```
+        <inclusiveGateway id="inclusiveFork" name="包容网关分叉"  default="flow2"/>
+
+```
+当所有分支都未被触发时,可以选择`default="flow2"` 这个分支来流转.
+
 #### Properties：
 
 可以在流程定义的环节中，制定环节的扩展属性。Properties 支持3个属性，type,name,value. type和name相当于联合主键，便于在复杂场景完成不同意图的配置。 完整的Test 可以查看这个Test:`SmartPropertiesTest`。
